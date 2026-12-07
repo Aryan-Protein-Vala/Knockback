@@ -14,13 +14,16 @@
   <link rel="canonical" href="https://knockback-instrument.densemixer16.chatgpt.site/">
   <link rel="icon" href="assets/icon.png">
   <link rel="preload" href="assets/knockback-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/lenis.css">
   <link rel="stylesheet" href="style.css">
   <script src="assets/gsap.min.js" defer></script>
+  <script src="assets/lenis.min.js" defer></script>
+  <script src="motion.js" defer></script>
   <script src="site.js" defer></script>
 </head>
-<body>
+<body id="top">
   <a class="skip" href="#main">Skip to content</a>
-  <header class="site-bar" id="top"><div class="mast wrap">
+  <header class="site-bar"><div class="mast wrap">
     <a class="wordmark" href="#top" aria-label="Knockback home"><span class="mark" aria-hidden="true"></span>Knockback</a>
     <nav aria-label="Main">
       <a href="#play">Play the demo</a>
@@ -31,7 +34,7 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="hero wrap" aria-labelledby="hero-title">
-      <figure class="hero-object">
+      <figure class="hero-object" data-cursor="glass">
         <img src="assets/glass-1440.webp" srcset="assets/glass-768.webp 768w, assets/glass-1440.webp 1440w" sizes="(max-width: 720px) calc(100vw - 36px), (max-width: 1050px) 51vw, 54vw" alt="An etched graphite trackpad on a vermilion studio surface" width="1440" height="960" fetchpriority="high">
         <span class="corner corner-top" aria-hidden="true"></span><span class="corner corner-bottom" aria-hidden="true"></span>
       </figure>
@@ -44,16 +47,30 @@
       <div class="hero-foot meta"><span>macOS 14+ · Force Touch</span><span>Source on GitHub</span></div>
     </section>
 
+    <section class="echo" aria-labelledby="echo-title">
+      <div class="echo-frame">
+        <div class="echo-art" aria-hidden="true">
+          <img src="assets/echo-1440.webp" srcset="assets/echo-768.webp 768w, assets/echo-1440.webp 1440w" sizes="100vw" alt="" width="1440" height="960" loading="lazy" decoding="async">
+          <div class="echo-waves"><i></i><i></i><i></i><b></b></div>
+        </div>
+        <div class="echo-copy wrap">
+          <h2 id="echo-title">The glass<br>answers.</h2>
+          <p>The Force Touch motor pulses the glass. You hear the rhythm and feel each strike.</p>
+        </div>
+        <div class="echo-trace" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
     <section id="play" class="lab" aria-labelledby="lab-title">
       <div class="wrap lab-grid">
         <div class="lab-copy">
           <p class="meta">Browser demo</p>
           <h2 id="lab-title">Tap a rhythm.<br>Hear it return.</h2>
-          <p>Tap the pad or focus it and press Space. Replay your timing, or load our four-tap knock to try it first.</p>
-          <p class="note">The browser uses optional audio. Knockback plays through the Force Touch motor on your Mac.</p>
+          <p>Tap the pad or press Space while it’s focused. Each tap sounds as you record it. Replay your rhythm or try our four-tap example.</p>
+          <p class="note">In the app, you feel those same rhythms through your Mac’s Force Touch trackpad.</p>
         </div>
         <div class="instrument" aria-label="Rhythm recorder">
-          <button class="pad" id="pad" type="button" disabled aria-describedby="tap-help">
+          <button class="pad" id="pad" data-cursor="tap" type="button" disabled aria-describedby="tap-help">
             <span class="pad-rulers" aria-hidden="true"></span>
             <span class="pad-target" aria-hidden="true"></span>
             <span class="pad-label meta">Tap here</span>
@@ -68,12 +85,9 @@
             <button class="button light" id="replay" type="button" disabled>Replay rhythm</button>
             <button class="button outline" id="example" type="button" disabled>Load example</button>
             <button class="button outline" id="clear" type="button" disabled>Clear</button>
-            <button class="button outline audio-button" id="sound" type="button" aria-pressed="false" disabled><span aria-hidden="true" class="signal"></span>Sound</button>
-          </div>
-          <div class="share-row">
             <button class="button outline" id="share" type="button" disabled>Copy rhythm link</button>
-            <input id="share-link" type="url" readonly hidden aria-label="Shareable rhythm link">
           </div>
+          <input class="share-link" id="share-link" type="url" readonly hidden aria-label="Shareable rhythm link">
           <p id="tap-help" class="note live" aria-live="polite">Four-tap example. Enable JavaScript to record or replay.</p>
         </div>
       </div>
@@ -82,7 +96,7 @@
     <section id="uses" class="uses wrap" aria-labelledby="uses-title">
       <div class="uses-intro">
         <h2 id="uses-title">A different kind<br>of alert.</h2>
-        <p>Knockback drives the Force Touch motor under the glass. Pick a signature you can recognize before you look at the screen.</p>
+        <p>Give a message, a timer, or a friend’s knock its own rhythm. You can tell them apart before you look at the screen.</p>
       </div>
       <dl class="feature-list">
         <div class="feature">
@@ -128,7 +142,13 @@
   </main>
   <footer class="footer">
     <div class="wrap">
-      <div class="footer-links"><a class="wordmark" href="#top" aria-label="Knockback, back to top"><span class="mark" aria-hidden="true"></span>Knockback</a><a href="https://github.com/Aryan-Protein-Vala/Knockback">GitHub</a><a href="#top">Back to top</a></div>
+      <div class="footer-links">
+        <a class="wordmark" href="#top" aria-label="Knockback, back to top"><span class="mark" aria-hidden="true"></span>Knockback</a>
+        <a href="https://github.com/Aryan-Protein-Vala/Knockback">GitHub</a>
+        <a class="return-control" href="#top" data-cursor="return">
+          <span>Back to top</span><span class="return-meter" aria-hidden="true"><i></i><i></i><i></i></span>
+        </a>
+      </div>
       <div class="footer-print" aria-hidden="true">KNOCKBACK</div>
     </div>
   </footer>

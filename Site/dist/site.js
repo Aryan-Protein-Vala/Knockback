@@ -2,32 +2,6 @@
   'use strict';
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const gsap = window.gsap;
-  if (gsap) {
-    const ease = ratio => {
-      // Invert the shared CSS easing curve's x component, then return y.
-      let low = 0;
-      let high = 1;
-      for (let step = 0; step < 12; step += 1) {
-        const time = (low + high) / 2;
-        const x = .75 * time + .25 * time ** 3;
-        if (x < ratio) low = time;
-        else high = time;
-      }
-      const t = (low + high) / 2;
-      return 1 - (1 - t) ** 3;
-    };
-    const match = gsap.matchMedia();
-    match.add('(prefers-reduced-motion: no-preference)', () => {
-      const firstPaint = performance.now();
-      if (firstPaint > 1300) return;
-      const intro = gsap.timeline({ defaults: { ease } });
-      intro.fromTo('.hero-object img', { scale: 1.035 }, { scale: 1, duration: 1, clearProps: 'transform' });
-      intro.fromTo('.hero-copy > *', { y: 12 }, { y: 0, duration: .6, stagger: .045, clearProps: 'transform' }, .12);
-      intro.fromTo('.mast .mark', { rotate: -12 }, { rotate: 0, duration: .6, clearProps: 'transform' }, .34);
-    });
-  }
-
   const pad = document.querySelector('#pad');
   if (!pad) return;
 
@@ -37,7 +11,6 @@
   const clear = get('clear');
   const share = get('share');
   const shareLink = get('share-link');
-  const sound = get('sound');
   const hits = get('hits');
   const timeline = get('timeline');
   const help = get('tap-help');
@@ -48,14 +21,15 @@
   let began = null;
   let playing = false;
   let context;
-  let audible = false;
+  let playback = 0;
+  let resumePending;
+  let warnedAboutAudio = false;
   let lightTimer;
   let lastPulse = -Infinity;
   const tasks = new Set();
   const voices = new Set();
 
   const announce = text => { help.textContent = text; };
-  const soundState = () => audible ? 'Sound is on.' : 'Sound is off.';
 
   function later(action, delay) {
     const task = setTimeout(() => {
@@ -109,12 +83,41 @@
     lightTimer = setTimeout(() => pad.classList.remove('is-pulse'), 300);
   }
 
-  function audioHit(at = context?.currentTime) {
-    if (!audible || context?.state !== 'running') return;
-    const voice = context.createOscillator();
-    const attack = context.createGain();
-    const round = context.createOscillator();
-    const low = context.createGain();
+  function readyAudio() {
+    if (context?.state === 'running') return Promise.resolve(context);
+    if (resumePending) return resumePending;
+
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return Promise.resolve(null);
+
+    try {
+      context ??= new Audio();
+      // Create or resume inside the pad/replay gesture. This also unlocks iOS browsers.
+      const ready = context.resume().then(() => context.state === 'running' ? context : null, () => null);
+      resumePending = new Promise(resolve => {
+        const limit = setTimeout(() => resolve(null), 150);
+        ready.then(device => {
+          clearTimeout(limit);
+          resolve(device);
+        });
+      }).finally(() => { resumePending = null; });
+      return resumePending;
+    } catch {
+      return Promise.resolve(null);
+    }
+  }
+
+  function noteMuted(text) {
+    if (warnedAboutAudio) return;
+    warnedAboutAudio = true;
+    announce(`${text} Browser audio is unavailable.`);
+  }
+
+  function audioHit(output, at = output.currentTime) {
+    const voice = output.createOscillator();
+    const attack = output.createGain();
+    const round = output.createOscillator();
+    const low = output.createGain();
     voice.type = 'sine';
     voice.frequency.setValueAtTime(1180, at);
     voice.frequency.exponentialRampToValueAtTime(380, at + .055);
@@ -127,7 +130,7 @@
     low.gain.exponentialRampToValueAtTime(.16, at + .013);
     low.gain.exponentialRampToValueAtTime(.0001, at + .082);
     for (const [tone, gain] of [[voice, attack], [round, low]]) {
-      tone.connect(gain).connect(context.destination);
+      tone.connect(gain).connect(output.destination);
       voices.add(tone);
       tone.addEventListener('ended', () => {
         voices.delete(tone);
@@ -147,6 +150,7 @@
   }
 
   function stop() {
+    playback += 1;
     for (const task of tasks) clearTimeout(task);
     tasks.clear();
     silence();
@@ -176,8 +180,13 @@
       y = (event.clientY - rect.top) * 100 / rect.height;
     }
     pulse(offsets.length - 1, x, y);
-    audioHit();
     announce(offsets.length === 1 ? 'Recording. Tap again or replay.' : `${offsets.length} taps recorded.`);
+    const turn = playback;
+    readyAudio().then(output => {
+      if (turn !== playback || playing) return;
+      if (output) audioHit(output);
+      else noteMuted('Rhythm recorded.');
+    });
   }
 
   pad.addEventListener('click', record);
@@ -185,7 +194,7 @@
     if (event.repeat && (event.code === 'Space' || event.code === 'Enter')) event.preventDefault();
   });
 
-  replay.addEventListener('click', () => {
+  replay.addEventListener('click', async () => {
     if (playing) {
       stop();
       render();
@@ -193,15 +202,22 @@
       return;
     }
     if (!offsets.length) return;
+    silence();
+    const turn = ++playback;
     playing = true;
     began = null;
     render();
-    const start = context ? context.currentTime + .04 : 0;
+    const message = `Replaying ${offsets.length} ${offsets.length === 1 ? 'tap' : 'taps'}.`;
+    announce(message);
+
+    const output = await readyAudio();
+    if (turn !== playback) return;
+    const start = output ? output.currentTime + .04 : 0;
     offsets.forEach((offset, index) => {
       later(() => pulse(index), offset + 40);
-      audioHit(start + offset / 1000);
+      if (output) audioHit(output, start + offset / 1000);
     });
-    announce(`Replaying ${offsets.length} ${offsets.length === 1 ? 'tap' : 'taps'}.`);
+    if (!output) noteMuted(message);
     later(() => {
       playing = false;
       render();
@@ -249,38 +265,16 @@
       ? values : null;
   }
 
-  sound.addEventListener('click', async () => {
-    if (audible) {
-      audible = false;
-      silence();
-    } else {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) {
-        announce('Audio is unavailable in this browser. Visual playback is ready.');
-        return;
-      }
-      try {
-        context ??= new Audio();
-        await context.resume();
-        audible = context.state === 'running';
-      } catch {
-        announce('Audio could not start. Visual playback is ready.');
-        return;
-      }
-    }
-    sound.setAttribute('aria-pressed', String(audible));
-    announce(soundState());
-  });
   motion.addEventListener('change', () => {
     if (motion.matches) pad.querySelectorAll('.wave').forEach(wave => wave.remove());
   });
-  for (const button of [pad, example, clear, sound]) button.disabled = false;
+  for (const button of [pad, example, clear]) button.disabled = false;
   const received = sharedRhythm();
   if (received) {
     offsets = received;
     announce('A shared rhythm is loaded. Press Replay rhythm.');
   } else {
-    announce('Example loaded. Sound is off.');
+    announce('Four-tap example loaded.');
   }
   render();
 
