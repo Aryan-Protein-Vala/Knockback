@@ -1,0 +1,23 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - knocks:/home/node/.knockback-relay
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      KNOCKBACK_HOSTNAME: ${KNOCKBACK_HOSTNAME:?Set KNOCKBACK_HOSTNAME to your public DNS name}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+
+volumes:
+  knocks:
+  certificates:
+  caddy_config:
