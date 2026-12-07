@@ -345,13 +345,14 @@ final class AppModel: ObservableObject {
         } catch { status = error.localizedDescription }
     }
 
-    func addAlarm(title: String, at date: Date, daily: Bool = false, origin: UUID? = nil) {
+    func addAlarm(title: String, at date: Date, daily: Bool = false, origin: UUID? = nil,
+                  dailyTime: AlarmClockTime? = nil) {
         guard date > Date() else {
             status = "Choose an alarm time in the future."
             return
         }
         let cleaned = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(70))
-        let time = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let time = dailyTime ?? AlarmClockTime(at: date)
         let alarm = Alarm(title: cleaned.isEmpty ? "Alarm" : cleaned, date: date, daily: daily, origin: origin,
                           dailyHour: daily ? time.hour : nil, dailyMinute: daily ? time.minute : nil)
         preferences.alarms.append(alarm)

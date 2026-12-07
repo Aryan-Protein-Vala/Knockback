@@ -66,6 +66,34 @@ struct Rhythm: Codable, Equatable {
     }
 }
 
+struct AlarmClockTime: Equatable {
+    var hour: Int
+    var minute: Int
+
+    init(hour: Int, minute: Int) {
+        self.hour = hour
+        self.minute = minute
+    }
+
+    init(at date: Date, calendar: Calendar = .current) {
+        hour = calendar.component(.hour, from: date)
+        minute = calendar.component(.minute, from: date)
+    }
+
+    var components: DateComponents { DateComponents(hour: hour, minute: minute, second: 0) }
+
+    func next(after date: Date, calendar: Calendar = .current) -> Date? {
+        calendar.nextDate(after: date, matching: components, matchingPolicy: .nextTime, repeatedTimePolicy: .first)
+    }
+
+    func on(_ day: Date, calendar: Calendar = .current) -> Date? {
+        let midnight = calendar.startOfDay(for: day)
+        guard let date = next(after: midnight.addingTimeInterval(-1), calendar: calendar),
+              calendar.isDate(date, inSameDayAs: day) else { return nil }
+        return date
+    }
+}
+
 struct Alarm: Codable, Identifiable {
     var id = UUID()
     var title: String

@@ -544,135 +544,377 @@ private struct AlertsPane: View {
     }
 }
 
+private struct AlarmWheelColumn: View {
+    let title: String
+    let options: [AlarmWheel.Option]
+    @Binding var selection: Int
+    var wraps = false
+    var height: CGFloat = 154
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(title.uppercased())
+                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .foregroundStyle(railText)
+                .accessibilityHidden(true)
+            AlarmWheel(title: title, options: options, selection: $selection, wraps: wraps)
+                .frame(height: height)
+                .background {
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(Color.white.opacity(0.12))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.16))
+                        }
+                        .frame(height: 37)
+                        .padding(.horizontal, 5)
+                }
+        }
+    }
+
+    static func numbers(_ range: ClosedRange<Int>, padded: Bool = false) -> [AlarmWheel.Option] {
+        range.map { .init(value: $0, title: padded ? String(format: "%02d", $0) : String($0)) }
+    }
+}
+
+private struct AlarmDayRange {
+    let dates: [Date]
+    let options: [AlarmWheel.Option]
+
+    init(around day: Date) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)
+        let pickedDay = calendar.startOfDay(for: day)
+        let daysFromToday = calendar.dateComponents([.day], from: today, to: pickedDay).day ?? 0
+        let start = daysFromToday <= 300 ? today : (calendar.date(byAdding: .day, value: -60, to: pickedDay) ?? today)
+        dates = (0...365).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        options = dates.enumerated().map { index, date in
+            let label: String
+            if date == today { label = "Today" }
+            else if date == tomorrow { label = "Tomorrow" }
+            else if calendar.isDate(date, equalTo: today, toGranularity: .year) {
+                label = date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+            } else {
+                label = date.formatted(.dateTime.month(.abbreviated).day().year())
+            }
+            return AlarmWheel.Option(value: index, title: label)
+        }
+    }
+}
+
 private struct AlarmsPane: View {
     enum Mode: String, CaseIterable { case timer = "Countdown", once = "One time", daily = "Daily" }
 
     @ObservedObject var model: AppModel
+    @Environment(\.locale) private var locale
     @ViewState private var mode = Mode.timer
     @ViewState private var title = ""
+    @ViewState private var hours = 0
     @ViewState private var minutes = 25
-    @ViewState private var date = Date().addingTimeInterval(3_600)
+    @ViewState private var seconds = 0
+    @ViewState private var clock = AlarmClockTime(at: Date().addingTimeInterval(3_600))
+    @ViewState private var day = Calendar.current.startOfDay(for: Date().addingTimeInterval(3_600))
+    @ViewState private var days = AlarmDayRange(around: .now)
+    @ViewState private var showCalendar = false
+    @ViewState private var showSettings = false
+
+    private static let timerHours = AlarmWheelColumn.numbers(0...23)
+    private static let subHour = AlarmWheelColumn.numbers(0...59, padded: true)
+    private static let twelveHours = AlarmWheelColumn.numbers(1...12)
+    private static let twentyFourHours = AlarmWheelColumn.numbers(0...23, padded: true)
+
+    private var countdown: Int { hours * 3_600 + minutes * 60 + seconds }
+    private var usesPeriod: Bool {
+        DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale)?.contains("a") ?? false
+    }
+
+    private var periodOptions: [AlarmWheel.Option] {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        return [.init(value: 0, title: formatter.amSymbol), .init(value: 1, title: formatter.pmSymbol)]
+    }
 
     var body: some View {
-        PageTitle(title: "Alarms", detail: "Set a focus timer or a recurring trackpad alarm.")
-        if let ringing = model.ringing {
-            Surface {
-                HStack {
-                    Label(ringing.alarm.title, systemImage: "alarm.fill").font(.system(size: 16, weight: .semibold))
-                    Spacer()
-                    Button("Snooze \(model.preferences.snoozeMinutes) min") { model.snoozeAlarm() }
-                        .buttonStyle(ActionStyle(primary: true))
-                    Button("Dismiss") { model.dismissAlarm() }.buttonStyle(ActionStyle())
-                }.foregroundStyle(accent)
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(alignment: .top) {
+                PageTitle(title: "Alarms", detail: "Countdowns and trackpad alarms.")
+                Button { showSettings = true } label: {
+                    Label("Alarm settings", systemImage: "gearshape")
+                }
+                .buttonStyle(ActionStyle())
+                .padding(.top, 13)
             }
-        }
-
-        Surface {
-            VStack(alignment: .leading, spacing: 15) {
-                Text("Set an alarm").font(.system(size: 16, weight: .semibold))
-                Picker("Schedule type", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { mode in Text(mode.rawValue).tag(mode) }
-                }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: 390)
-                TextField("Alarm name", text: $title)
-                    .textFieldStyle(.roundedBorder)
-                if mode == .timer {
+            if let ring = model.ringing {
+                Surface {
                     HStack {
-                        Stepper("\(minutes) min", value: $minutes, in: 1...360)
+                        Label(ring.alarm.title, systemImage: "alarm.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(accent)
                         Spacer()
-                        ForEach([5, 15, 25, 50], id: \.self) { value in
-                            Button("\(value) min") { minutes = value }.buttonStyle(ActionStyle())
-                        }
+                        Button("Snooze \(model.preferences.snoozeMinutes) min") { model.snoozeAlarm() }
+                            .buttonStyle(ActionStyle(primary: true))
+                        Button("Dismiss") { model.dismissAlarm() }.buttonStyle(ActionStyle())
                     }
-                } else if mode == .daily {
-                    DatePicker("Time", selection: $date, displayedComponents: .hourAndMinute)
-                } else {
-                    DatePicker("When", selection: $date, in: Date()..., displayedComponents: [.date, .hourAndMinute])
-                }
-                HStack {
-                    if mode == .timer {
-                        Button("Try a 10-second timer") { model.addAlarm(title: "Test timer", at: Date().addingTimeInterval(10)) }
-                            .buttonStyle(ActionStyle())
-                    }
-                    Spacer()
-                    Button { schedule() } label: {
-                        Label(mode == .timer ? "Start timer" : "Set alarm", systemImage: "plus")
-                    }.buttonStyle(ActionStyle(primary: true))
                 }
             }
+            composer
+            upcoming
         }
+        .sheet(isPresented: $showSettings) { AlarmSettingsSheet(model: model) }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            day = max(day, Calendar.current.startOfDay(for: .now))
+            days = AlarmDayRange(around: day)
+        }
+    }
 
+    private var composer: some View {
         Surface {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Upcoming").font(.system(size: 16, weight: .semibold))
-                if model.preferences.alarms.isEmpty {
-                    Text("No upcoming alarms.").font(.system(size: 12)).foregroundStyle(muted)
-                }
-                ForEach(model.preferences.alarms.sorted(by: { $0.date < $1.date })) { alarm in
-                    HStack {
-                        Image(systemName: alarm.daily ? "repeat" : "clock").foregroundStyle(accent)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(alarm.title).fontWeight(.medium)
-                            Text(alarm.date.formatted(date: .abbreviated, time: .shortened) + (alarm.daily ? " · Daily" : ""))
-                                .font(.system(size: 11)).foregroundStyle(muted)
-                        }
-                        Spacer()
-                        TimelineView(.periodic(from: .now, by: 1)) { now in
-                            let seconds = max(0, Int(alarm.date.timeIntervalSince(now.date).rounded(.up)))
-                            if seconds < 7_200 {
-                                Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
-                                    .font(.system(size: 12, design: .monospaced)).foregroundStyle(accent)
-                            }
-                        }
-                        Button(role: .destructive) {
-                            model.deleteAlarm(alarm.id)
-                        } label: {
-                            Image(systemName: "trash").padding(5)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Delete \(alarm.title)")
+                HStack {
+                    Picker("Schedule type", selection: $mode) {
+                        ForEach(Mode.allCases, id: \.self) { option in Text(option.rawValue).tag(option) }
                     }
-                    Divider()
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .controlSize(.large)
+                    .frame(maxWidth: 320)
+                    Spacer()
+                    if mode == .once {
+                        Button { showCalendar.toggle() } label: { Label("Calendar", systemImage: "calendar") }
+                            .buttonStyle(ActionStyle())
+                            .popover(isPresented: $showCalendar, arrowEdge: .bottom) {
+                                DatePicker("Alarm day", selection: Binding(get: { day }, set: {
+                                    selectDay($0)
+                                    showCalendar = false
+                                }), in: Calendar.current.startOfDay(for: .now)..., displayedComponents: .date)
+                                .datePickerStyle(.graphical)
+                                .labelsHidden()
+                                .padding(14)
+                            }
+                    }
                 }
-            }
-        }
 
-        Surface {
-            VStack(alignment: .leading, spacing: 13) {
-                HStack {
-                    Text("Snooze").font(.system(size: 16, weight: .semibold))
-                    Spacer()
-                    Picker("Snooze length", selection: Binding(get: { model.preferences.snoozeMinutes }, set: model.setSnooze)) {
-                        ForEach([1, 3, 5, 10, 15], id: \.self) { value in Text("\(value) minutes").tag(value) }
-                    }.frame(width: 164)
-                }
-                Toggle("Double-tap the trackpad to snooze", isOn: Binding(get: { model.preferences.tapToSnooze }, set: model.setTapToSnooze))
-                Text("Tap twice within 15 seconds of an alarm. You can also snooze from this window or the menu bar.")
-                    .font(.system(size: 12)).foregroundStyle(muted)
-                Divider()
-                HStack {
-                    Toggle("Standard macOS alarm sound", isOn: Binding(get: { model.preferences.nativeAlarmSound }, set: model.setNativeSound))
-                    Spacer()
-                    if !model.nativeEnabled {
-                        Button("Enable macOS banners") { model.requestNativeAlerts() }.buttonStyle(ActionStyle())
+                wheelDeck
+                    .id(mode)
+
+                TextField(mode == .timer ? "Timer label (optional)" : "Alarm label (optional)", text: $title)
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.large)
+
+                TimelineView(.periodic(from: .now, by: 10)) { timeline in
+                    let time = fireDate(relativeTo: timeline.date)
+                    HStack {
+                        Text(summary(for: time, relativeTo: timeline.date))
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(muted)
+                            .monospacedDigit()
+                        Spacer()
+                        Button(mode == .timer ? "Start timer" : "Set alarm", action: schedule)
+                            .buttonStyle(ActionStyle(primary: true))
+                            .disabled(time == nil)
+                            .opacity(time == nil ? 0.48 : 1)
                     }
                 }
             }
         }
     }
 
-    private func schedule() {
-        switch mode {
-        case .timer:
-            model.addAlarm(title: title.isEmpty ? "Focus timer" : title, at: Date().addingTimeInterval(Double(minutes * 60)))
-        case .once:
-            model.addAlarm(title: title, at: date)
-        case .daily:
-            let time = Calendar.current.dateComponents([.hour, .minute], from: date)
-            if let next = Calendar.current.nextDate(after: .now, matching: time, matchingPolicy: .nextTime) {
-                model.addAlarm(title: title, at: next, daily: true)
+    private var wheelDeck: some View {
+        HStack(alignment: .top, spacing: 7) {
+            if mode == .timer {
+                AlarmWheelColumn(title: "Hours", options: Self.timerHours, selection: $hours)
+                AlarmWheelColumn(title: "Minutes", options: Self.subHour, selection: $minutes, wraps: true)
+                AlarmWheelColumn(title: "Seconds", options: Self.subHour, selection: $seconds, wraps: true)
+            } else {
+                if mode == .once {
+                    AlarmWheelColumn(title: "Day", options: days.options, selection: dayIndex)
+                        .frame(minWidth: 175)
+                    Divider().overlay(.white.opacity(0.14)).padding(.top, 14)
+                }
+                AlarmWheelColumn(title: "Hour", options: usesPeriod ? Self.twelveHours : Self.twentyFourHours,
+                                 selection: displayHour, wraps: true)
+                AlarmWheelColumn(title: "Minute", options: Self.subHour, selection: $clock.minute, wraps: true)
+                if usesPeriod {
+                    AlarmWheelColumn(title: "Period", options: periodOptions, selection: period)
+                }
             }
         }
+        .frame(maxWidth: mode == .once ? 610 : 460)
+        .padding(.horizontal, 15)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .frame(height: 193)
+        .background(graphite)
+    }
+
+    private var dayIndex: Binding<Int> {
+        Binding(get: { days.dates.firstIndex(of: day) ?? 0 }, set: { day = days.dates[$0] })
+    }
+
+    private var displayHour: Binding<Int> {
+        Binding(get: {
+            if !usesPeriod { return clock.hour }
+            return clock.hour % 12 == 0 ? 12 : clock.hour % 12
+        }, set: { selection in
+            clock.hour = usesPeriod ? (clock.hour / 12) * 12 + selection % 12 : selection
+        })
+    }
+
+    private var period: Binding<Int> {
+        Binding(get: { clock.hour / 12 }, set: { clock.hour = $0 * 12 + clock.hour % 12 })
+    }
+
+    private var upcoming: some View {
+        Surface {
+            VStack(alignment: .leading, spacing: 13) {
+                HStack {
+                    Text("Upcoming").font(display(27)).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if mode == .timer {
+                        Button("Test 10s timer") { model.addAlarm(title: "Test timer", at: Date().addingTimeInterval(10)) }
+                            .buttonStyle(ActionStyle())
+                    }
+                }
+                if model.preferences.alarms.isEmpty {
+                    Text("No upcoming alarms.").font(.system(size: 13)).foregroundStyle(muted)
+                }
+                ForEach(model.preferences.alarms.sorted(by: { $0.date < $1.date })) { alarm in
+                    Divider()
+                    HStack(spacing: 11) {
+                        Image(systemName: alarm.daily ? "repeat" : "clock").foregroundStyle(accent)
+                            .frame(width: 20)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(alarm.title).fontWeight(.semibold)
+                            Text(alarm.date.formatted(date: .abbreviated, time: .shortened) + (alarm.daily ? " · Daily" : ""))
+                                .font(.system(size: 12)).foregroundStyle(muted)
+                        }
+                        Spacer()
+                        TimelineView(.periodic(from: .now, by: 1)) { now in
+                            let remaining = max(0, Int(alarm.date.timeIntervalSince(now.date).rounded(.up)))
+                            if remaining < 7_200 {
+                                Text(Duration.seconds(remaining).formatted(.time(pattern: .minuteSecond)))
+                                    .font(.system(size: 13, weight: .medium, design: .monospaced)).foregroundStyle(accent)
+                            }
+                        }
+                        Button(role: .destructive) {
+                            model.deleteAlarm(alarm.id)
+                        } label: {
+                            Image(systemName: "trash").frame(width: 34, height: 34).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Delete \(alarm.title)")
+                    }
+                }
+            }
+        }
+    }
+
+    private func selectDay(_ date: Date) {
+        day = Calendar.current.startOfDay(for: date)
+        if !days.dates.contains(day) {
+            days = AlarmDayRange(around: day)
+        }
+    }
+
+    private func fireDate(relativeTo now: Date) -> Date? {
+        switch mode {
+        case .timer: return countdown > 0 ? now.addingTimeInterval(Double(countdown)) : nil
+        case .once:
+            guard let date = clock.on(day), date > now else { return nil }
+            return date
+        case .daily: return clock.next(after: now)
+        }
+    }
+
+    private func summary(for time: Date?, relativeTo now: Date) -> String {
+        guard let time else {
+            return mode == .timer ? "Choose at least one second." : "Choose a future time."
+        }
+        if mode == .timer {
+            return "Rings in " + Duration.seconds(countdown).formatted(.time(pattern: .hourMinuteSecond))
+        }
+        let label = Calendar.current.isDate(time, inSameDayAs: now)
+            ? "Today" : time.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        return (mode == .daily ? "Next alarm " : "Rings ") + label + ", " + time.formatted(date: .omitted, time: .shortened)
+    }
+
+    private func schedule() {
+        guard let date = fireDate(relativeTo: .now) else { return }
+        model.addAlarm(title: title.isEmpty && mode == .timer ? "Focus timer" : title,
+                       at: date, daily: mode == .daily, dailyTime: mode == .daily ? clock : nil)
         title = ""
+    }
+}
+
+private struct AlarmSettingsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var model: AppModel
+    @ViewState private var minutes: Int
+    @ViewState private var tapToSnooze: Bool
+    @ViewState private var nativeSound: Bool
+    @ViewState private var profile: AlertProfile
+
+    private static let snoozeOptions = [1, 3, 5, 10, 15].map { AlarmWheel.Option(value: $0, title: String($0)) }
+
+    init(model: AppModel) {
+        self.model = model
+        _minutes = ViewState(wrappedValue: model.preferences.snoozeMinutes)
+        _tapToSnooze = ViewState(wrappedValue: model.preferences.tapToSnooze)
+        _nativeSound = ViewState(wrappedValue: model.preferences.nativeAlarmSound)
+        _profile = ViewState(wrappedValue: model.profile(.alarm))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Alarm settings").font(display(38)).accessibilityAddTraits(.isHeader)
+            Surface {
+                HStack(spacing: 19) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Snooze").font(display(25))
+                        Toggle("Double-tap to snooze", isOn: $tapToSnooze)
+                        Text("Tap the trackpad twice within 15 seconds of an alarm.")
+                            .font(.system(size: 12)).foregroundStyle(muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    AlarmWheelColumn(title: "Snooze minutes", options: Self.snoozeOptions, selection: $minutes, height: 105)
+                        .frame(width: 124)
+                        .padding(9)
+                        .background(graphite)
+                }
+            }
+            Surface {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Alarm effects").font(display(25))
+                    ProfileEditor(profile: $profile) { model.preview($0) }
+                    Divider()
+                    HStack {
+                        Toggle("Standard macOS alarm sound", isOn: $nativeSound)
+                        Spacer()
+                        if !model.nativeEnabled {
+                            Button("Enable macOS banners") { model.requestNativeAlerts() }.buttonStyle(ActionStyle())
+                        }
+                    }
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.buttonStyle(ActionStyle()).keyboardShortcut(.cancelAction)
+                Button("Done") { save() }.buttonStyle(ActionStyle(primary: true)).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(23)
+        .frame(width: 548)
+        .background(canvasColor)
+        .foregroundStyle(ink)
+    }
+
+    private func save() {
+        if minutes != model.preferences.snoozeMinutes { model.setSnooze(minutes: minutes) }
+        if tapToSnooze != model.preferences.tapToSnooze { model.setTapToSnooze(tapToSnooze) }
+        if nativeSound != model.preferences.nativeAlarmSound { model.setNativeSound(nativeSound) }
+        if profile != model.profile(.alarm) { model.updateProfile(profile, for: .alarm) }
+        dismiss()
     }
 }
 

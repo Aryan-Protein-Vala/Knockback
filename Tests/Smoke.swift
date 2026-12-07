@@ -43,6 +43,25 @@ struct Smoke {
         let next = alarm.nextDate(after: date, calendar: calendar)!
         try expect(calendar.component(.hour, from: next) == 8 && next.timeIntervalSince(date) == 23 * 3_600,
                    "A daily alarm drifted across a daylight-saving change.")
+
+        let midnight = AlarmClockTime(hour: 0, minute: 0)
+        let noon = AlarmClockTime(hour: 12, minute: 0)
+        let normalDay = calendar.startOfDay(for: date)
+        try expect(midnight.on(normalDay, calendar: calendar) == normalDay,
+                   "Selecting 12 AM missed the selected day.")
+        try expect(noon.on(normalDay, calendar: calendar) == normalDay.addingTimeInterval(12 * 3_600),
+                   "Selecting 12 PM did not schedule at noon.")
+
+        let early = AlarmClockTime(hour: 2, minute: 30)
+        let springDay = calendar.date(from: DateComponents(year: 2026, month: 3, day: 8))!
+        let adjusted = early.on(springDay, calendar: calendar)!
+        try expect(calendar.component(.hour, from: adjusted) == 3,
+                   "An unavailable time did not advance to the next valid hour on the selected day.")
+        let recurring = Alarm(title: "Morning alarm", date: adjusted, daily: true,
+                              dailyHour: early.hour, dailyMinute: early.minute)
+        let following = recurring.nextDate(after: adjusted, calendar: calendar)!
+        try expect(AlarmClockTime(at: following, calendar: calendar) == early,
+                   "A daily alarm lost the time selected on the wheels.")
     }
 
     static func checkNotifications(in folder: URL) async throws {
