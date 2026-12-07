@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9e6de">
+  <meta name="description" content="Knockback turns your Mac’s Force Touch trackpad into a haptic instrument for alerts, alarms, and rhythms you send to friends.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Knockback | Your trackpad knocks back">
+  <meta property="og:description" content="An instrument for your Mac’s Force Touch trackpad. Tap a rhythm and hear it come back.">
+  <meta property="og:image" content="https://knockback-instrument.densemixer16.chatgpt.site/assets/glass-1440.webp">
+  <meta property="og:image:alt" content="Graphite trackpad on a vermilion surface">
+  <title>Knockback | Your trackpad knocks back</title>
+  <link rel="canonical" href="https://knockback-instrument.densemixer16.chatgpt.site/">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="preload" href="assets/knockback-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="assets/gsap.min.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-bar" id="top"><div class="mast wrap">
+    <a class="wordmark" href="#top" aria-label="Knockback home"><span class="mark" aria-hidden="true"></span>Knockback</a>
+    <nav aria-label="Main">
+      <a href="#play">Play the demo</a>
+      <a href="#uses">How it works</a>
+      <a class="nav-source" href="#get">Get Knockback</a>
+    </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <figure class="hero-object">
+        <img src="assets/glass-1440.webp" srcset="assets/glass-768.webp 768w, assets/glass-1440.webp 1440w" sizes="(max-width: 720px) calc(100vw - 36px), (max-width: 1050px) 51vw, 54vw" alt="An etched graphite trackpad on a vermilion studio surface" width="1440" height="960" fetchpriority="high">
+        <span class="corner corner-top" aria-hidden="true"></span><span class="corner corner-bottom" aria-hidden="true"></span>
+      </figure>
+      <div class="hero-copy">
+        <p class="meta hero-label"><span class="signal" aria-hidden="true"></span> Force Touch for macOS</p>
+        <h1 id="hero-title"><span>Your trackpad</span><span>knocks back.</span></h1>
+        <p class="lead">Turn your Mac’s glass into a haptic instrument for notifications, alarms, and rhythms you send to friends.</p>
+        <a class="button solid" href="#play">Play the demo</a>
+      </div>
+      <div class="hero-foot meta"><span>macOS 14+ · Force Touch</span><span>Source on GitHub</span></div>
+    </section>
+
+    <section id="play" class="lab" aria-labelledby="lab-title">
+      <div class="wrap lab-grid">
+        <div class="lab-copy">
+          <p class="meta">Browser demo</p>
+          <h2 id="lab-title">Tap a rhythm.<br>Hear it return.</h2>
+          <p>Tap the pad or focus it and press Space. Replay your timing, or load our four-tap knock to try it first.</p>
+          <p class="note">The browser uses optional audio. Knockback plays through the Force Touch motor on your Mac.</p>
+        </div>
+        <div class="instrument" aria-label="Rhythm recorder">
+          <button class="pad" id="pad" type="button" disabled aria-describedby="tap-help">
+            <span class="pad-rulers" aria-hidden="true"></span>
+            <span class="pad-target" aria-hidden="true"></span>
+            <span class="pad-label meta">Tap here</span>
+            <span class="pad-light" aria-hidden="true"></span>
+          </button>
+          <div class="timeline" id="timeline" role="img" aria-label="Four-tap example. Hits at 0, 130, 440, and 610 milliseconds.">
+            <div class="timeline-baseline" aria-hidden="true"></div>
+            <div id="hits" aria-hidden="true"><i style="--offset:0%"></i><i style="--offset:11.8%"></i><i style="--offset:40%"></i><i style="--offset:55.5%"></i></div>
+          </div>
+          <div class="readout meta" aria-hidden="true"><span id="tap-count">4 taps</span><span id="tap-time">610 ms</span></div>
+          <div class="lab-controls">
+            <button class="button light" id="replay" type="button" disabled>Replay rhythm</button>
+            <button class="button outline" id="example" type="button" disabled>Load example</button>
+            <button class="button outline" id="clear" type="button" disabled>Clear</button>
+            <button class="button outline audio-button" id="sound" type="button" aria-pressed="false" disabled><span aria-hidden="true" class="signal"></span>Sound</button>
+          </div>
+          <div class="share-row">
+            <button class="button outline" id="share" type="button" disabled>Copy rhythm link</button>
+            <input id="share-link" type="url" readonly hidden aria-label="Shareable rhythm link">
+          </div>
+          <p id="tap-help" class="note live" aria-live="polite">Four-tap example. Enable JavaScript to record or replay.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="uses" class="uses wrap" aria-labelledby="uses-title">
+      <div class="uses-intro">
+        <h2 id="uses-title">A different kind<br>of alert.</h2>
+        <p>Knockback drives the Force Touch motor under the glass. Pick a signature you can recognize before you look at the screen.</p>
+      </div>
+      <dl class="feature-list">
+        <div class="feature">
+          <dt><span class="print print-alert" aria-hidden="true"><i></i><i></i></span>Notifications</dt>
+          <dd>Give apps in Notification Center their own sound, vibration, or strength. Mute the busy ones in App rules.</dd>
+        </div>
+        <div class="feature">
+          <dt><span class="print print-alarm" aria-hidden="true"><i></i><i></i><i></i></span>Alarms</dt>
+          <dd>Run a focus countdown, set a daily alarm, or double-tap the trackpad to snooze.</dd>
+        </div>
+        <div class="feature">
+          <dt><span class="print print-peer" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Friend knocks</dt>
+          <dd>Record up to 24 taps over eight seconds. Your friend’s Mac plays back the same timing, and they can knock back.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section id="get" class="get" aria-labelledby="get-title">
+      <div class="wrap get-grid">
+        <div class="get-heading">
+          <span class="contact-print" aria-hidden="true"></span>
+          <h2 id="get-title">Give it a knock.</h2>
+          <p>Build Knockback for your Force Touch Mac.</p>
+          <a class="button solid" href="https://github.com/Aryan-Protein-Vala/Knockback">Get the source on GitHub</a>
+        </div>
+        <div class="faq" aria-label="Setup and compatibility">
+          <details>
+            <summary>Which Macs can use it?</summary>
+            <p>Knockback targets macOS 14 or later. Trackpad playback needs a compatible Force Touch trackpad and an awake Mac. The app uses a private macOS framework for Force Touch playback.</p>
+          </details>
+          <details>
+            <summary>Which notifications can it hear?</summary>
+            <p>Turn on Listen to pick up deliveries macOS records in Notification Center. Knockback reads delivery times and app identifiers. You can choose the notification folder from the app.</p>
+          </details>
+          <details>
+            <summary>How do I knock a friend?</summary>
+            <p>Start the included HTTPS relay, create an invite in People, and share the code privately. Both Macs use the same relay. The rhythm is encrypted using the invite.</p>
+            <a href="https://github.com/Aryan-Protein-Vala/Knockback#knock-a-friend">Read the relay setup</a>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-links"><a class="wordmark" href="#top" aria-label="Knockback, back to top"><span class="mark" aria-hidden="true"></span>Knockback</a><a href="https://github.com/Aryan-Protein-Vala/Knockback">GitHub</a><a href="#top">Back to top</a></div>
+      <div class="footer-print" aria-hidden="true">KNOCKBACK</div>
+    </div>
+  </footer>
+</body>
+</html>

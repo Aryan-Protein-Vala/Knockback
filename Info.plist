@@ -4,6 +4,7 @@
 <dict>
     <key>CFBundleExecutable</key><string>Knockback</string>
     <key>CFBundleIdentifier</key><string>dev.knockback.mac</string>
+    <key>CFBundleIconFile</key><string>Knockback</string>
     <key>CFBundleName</key><string>Knockback</string>
     <key>CFBundleDisplayName</key><string>Knockback</string>
     <key>CFBundlePackageType</key><string>APPL</string>

@@ -27,7 +27,7 @@ trap 'rm -rf "$staging"' EXIT
 staged_app="$staging/Knockback.app"
 mkdir -p "$staged_app/Contents/MacOS" "$staged_app/Contents/Resources"
 cp Info.plist "$staged_app/Contents/Info.plist"
-cp LICENSE-NOSPEAKER "$staged_app/Contents/Resources/"
+cp LICENSE-NOSPEAKER Resources/* "$staged_app/Contents/Resources/"
 
 if "$universal"; then
     for architecture in arm64 x86_64; do

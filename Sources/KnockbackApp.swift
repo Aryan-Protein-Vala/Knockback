@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 import SwiftUI
 
 // The property wrapper is available in Command Line Tools without SwiftUI’s macro plug-in.
@@ -9,11 +10,18 @@ struct KnockbackApp: App {
     @StateObject private var model = AppModel()
     @Environment(\.openWindow) private var openWindow
 
+    init() {
+        if let fontURL = Bundle.main.url(forResource: "BarlowCondensed-Bold", withExtension: "ttf") {
+            CTFontManagerRegisterFontsForURL(fontURL as CFURL, .process, nil)
+        }
+    }
+
     var body: some Scene {
         Window("Knockback", id: "dashboard") {
             Dashboard(model: model)
         }
-        .defaultSize(width: 1_010, height: 730)
+        .defaultSize(width: 1_048, height: 745)
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
 
         MenuBarExtra {
@@ -33,7 +41,7 @@ struct KnockbackApp: App {
             Button("Quit Knockback") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
         } label: {
-            Image(systemName: "waveform")
+            Image(systemName: "dot.radiowaves.left.and.right")
                 .accessibilityLabel("Knockback")
         }
     }
@@ -45,12 +53,32 @@ struct KnockbackApp: App {
     }
 }
 
-private let ink = Color(red: 0.94, green: 0.95, blue: 0.91)
-private let muted = Color(red: 0.62, green: 0.66, blue: 0.63)
-private let accent = Color(red: 0.79, green: 0.97, blue: 0.46)
-private let canvasColor = Color(red: 0.075, green: 0.085, blue: 0.082)
-private let panel = Color(red: 0.112, green: 0.124, blue: 0.116)
-private let hairline = Color.white.opacity(0.10)
+private let ink = Color(red: 0.137, green: 0.133, blue: 0.122)
+private let muted = Color(red: 0.34, green: 0.32, blue: 0.30)
+private let accent = Color(red: 0.65, green: 0.20, blue: 0.12)
+private let signal = Color(red: 0.93, green: 0.29, blue: 0.18)
+private let canvasColor = Color(red: 0.914, green: 0.902, blue: 0.871)
+private let panel = Color(red: 0.948, green: 0.939, blue: 0.917)
+private let graphite = Color(red: 0.141, green: 0.137, blue: 0.125)
+private let railText = Color(red: 0.77, green: 0.73, blue: 0.68)
+private let hairline = Color(red: 0.67, green: 0.64, blue: 0.60)
+private let displayFace = "BarlowCondensed-Bold"
+
+private func display(_ size: CGFloat) -> Font { .custom(displayFace, size: size, relativeTo: .title) }
+
+private struct KnockMark: View {
+    var diameter: CGFloat
+
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(lineWidth: 1).frame(width: diameter, height: diameter)
+            Circle().strokeBorder(lineWidth: 1).frame(width: diameter * 0.68, height: diameter * 0.68)
+            Circle().strokeBorder(lineWidth: 1).frame(width: diameter * 0.37, height: diameter * 0.37)
+            Circle().fill(signal).frame(width: diameter * 0.15, height: diameter * 0.15)
+        }
+        .accessibilityHidden(true)
+    }
+}
 
 private struct Dashboard: View {
     @ObservedObject var model: AppModel
@@ -68,8 +96,8 @@ private struct Dashboard: View {
                         case .people: PeoplePane(model: model)
                         }
                     }
-                    .padding(.horizontal, 35)
-                    .padding(.vertical, 30)
+                    .padding(.horizontal, 34)
+                    .padding(.vertical, 27)
                     .frame(maxWidth: 850)
                     .frame(maxWidth: .infinity)
                 }
@@ -85,10 +113,10 @@ private struct Dashboard: View {
                 }
             }
         }
-        .frame(minWidth: 830, minHeight: 595)
+        .frame(minWidth: 806, minHeight: 585)
         .background(canvasColor)
         .foregroundStyle(ink)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
         .tint(accent)
         .onChange(of: model.section) { _, _ in
             if model.recording { model.stopRecording() }
@@ -96,62 +124,66 @@ private struct Dashboard: View {
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            HStack(spacing: 10) {
-                Image(systemName: "waveform.path")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(canvasColor)
-                    .frame(width: 35, height: 35)
-                    .background(accent, in: RoundedRectangle(cornerRadius: 10))
-                Text("Knockback")
-                    .font(.system(size: 19, weight: .semibold))
+        VStack(alignment: .leading, spacing: 21) {
+            HStack(spacing: 9) {
+                KnockMark(diameter: 25)
+                Text("Knockback").font(display(25)).textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.83)
             }
-            .padding(.leading, 8)
+            .foregroundStyle(canvasColor)
+            .padding(.horizontal, 9)
+            .padding(.bottom, 7)
 
-            VStack(spacing: 5) {
+            VStack(spacing: 0) {
                 ForEach(AppModel.Section.allCases, id: \.self) { section in
+                    let selected = model.section == section
                     Button {
                         model.section = section
                     } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: section.icon).frame(width: 17)
+                        HStack(spacing: 10) {
+                            Image(systemName: section.icon).frame(width: 18)
                             Text(section.rawValue)
                             Spacer()
+                            if selected { Circle().fill(signal).frame(width: 6, height: 6).accessibilityHidden(true) }
                         }
-                        .padding(.horizontal, 12)
-                        .frame(height: 40)
-                        .foregroundStyle(model.section == section ? accent : muted)
-                        .background(model.section == section ? accent.opacity(0.10) : .clear,
-                                    in: RoundedRectangle(cornerRadius: 8))
+                        .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                        .padding(.horizontal, 10)
+                        .frame(height: 47)
+                        .foregroundStyle(selected ? canvasColor : railText)
+                        .background(selected ? Color.white.opacity(0.08) : .clear)
+                        .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.13)).frame(height: 1) }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(model.section == section ? .isSelected : [])
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
             Spacer()
+            VStack(alignment: .leading, spacing: 11) {
+                Toggle("Pause trackpad alerts", isOn: $model.paused)
+                Toggle("Open at login", isOn: Binding(get: { model.loginEnabled }, set: model.setOpenAtLogin))
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .font(.system(size: 11, weight: .medium))
+            .padding(.horizontal, 9)
 
-            Toggle("Pause trackpad alerts", isOn: $model.paused)
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-                .font(.system(size: 11))
-                .padding(.horizontal, 8)
-            Toggle("Open at login", isOn: Binding(get: { model.loginEnabled }, set: model.setOpenAtLogin))
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-                .font(.system(size: 11))
-                .padding(.horizontal, 8)
-            Divider()
-            Label(model.hardwareAvailable ? "Force Touch ready" : "Force Touch unavailable",
-                  systemImage: model.hardwareAvailable ? "circle.inset.filled" : "circle")
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(model.hardwareAvailable ? accent : muted)
-                .padding(.leading, 8)
+            HStack(spacing: 6) {
+                Circle().fill(model.hardwareAvailable ? signal : railText).frame(width: 6, height: 6).accessibilityHidden(true)
+                Text(model.hardwareAvailable ? "Force Touch ready" : "Force Touch unavailable")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+            }
+            .padding(.horizontal, 9)
+            .padding(.top, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.18)).frame(height: 1) }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 27)
-        .frame(width: 199)
-        .background(Color.black.opacity(0.19))
+        .padding(.horizontal, 13)
+        .padding(.top, 27)
+        .padding(.bottom, 24)
+        .frame(width: 191)
+        .foregroundStyle(canvasColor)
+        .environment(\.colorScheme, .dark)
+        .background(graphite)
     }
 }
 
@@ -164,20 +196,25 @@ private struct Surface<Content: View>: View {
         content
             .padding(19)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(panel, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(hairline))
+            .background(panel)
+            .overlay(alignment: .top) { Rectangle().fill(hairline).frame(height: 1).allowsHitTesting(false) }
+            .overlay(alignment: .bottom) { Rectangle().fill(hairline.opacity(0.45)).frame(height: 1).allowsHitTesting(false) }
     }
 }
 
 private struct ActionStyle: ButtonStyle {
     var primary = false
+    var onDark = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.system(size: 12, weight: .semibold))
-            .padding(.horizontal, 13).padding(.vertical, 8)
-            .foregroundStyle(primary ? canvasColor : ink)
-            .background(primary ? accent : .white.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
-            .opacity(configuration.isPressed ? 0.72 : 1)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 8)
+            .frame(minHeight: 34)
+            .foregroundStyle(primary && !onDark || !primary && onDark ? canvasColor : ink)
+            .background(primary ? (onDark ? canvasColor : graphite) : (onDark ? Color.white.opacity(0.10) : canvasColor))
+            .overlay { Rectangle().strokeBorder(onDark ? .white.opacity(primary ? 0 : 0.4) : hairline.opacity(primary ? 0 : 1)) }
+            .opacity(configuration.isPressed ? 0.74 : 1)
     }
 }
 
@@ -186,9 +223,104 @@ private struct PageTitle: View {
     let detail: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.system(size: 35, weight: .semibold)).tracking(-1.5)
+        HStack(alignment: .lastTextBaseline, spacing: 19) {
+            Text(title).font(display(54)).tracking(-0.5).accessibilityAddTraits(.isHeader)
             Text(detail).font(.system(size: 13)).foregroundStyle(muted)
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 9)
+        .overlay(alignment: .bottom) { Rectangle().fill(hairline).frame(height: 1) }
+    }
+}
+
+private struct GlassPreview: View {
+    let action: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ViewState private var hit = 0
+    @ViewState private var flashing = false
+
+    private static let photograph = Bundle.main.url(forResource: "Knockback-Glass", withExtension: "jpg")
+        .flatMap { NSImage(contentsOf: $0) }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Strike the glass.").font(display(43))
+                Text("Preview your notification effect through the trackpad.").font(.system(size: 13))
+                    .foregroundStyle(railText).fixedSize(horizontal: false, vertical: true)
+                Button(action: play) {
+                    Label("Play test alert", systemImage: "play.fill")
+                }
+                .buttonStyle(ActionStyle(primary: true, onDark: true))
+                .padding(.top, 4)
+            }
+            .padding(22)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button(action: play) {
+                GeometryReader { proxy in
+                    ZStack(alignment: .topLeading) {
+                        Color(red: 0.78, green: 0.21, blue: 0.12)
+                        if let photograph = Self.photograph {
+                            Image(nsImage: photograph).resizable().scaledToFill()
+                                .frame(width: proxy.size.width, height: proxy.size.height)
+                        }
+                        ContactRipple(hit: hit, reduceMotion: reduceMotion)
+                            .position(x: proxy.size.width * 0.35, y: proxy.size.height * 0.33)
+                        Circle().fill(flashing ? canvasColor : .clear)
+                            .frame(width: 7, height: 7)
+                            .position(x: proxy.size.width * 0.35, y: proxy.size.height * 0.33)
+                    }
+                    .clipped()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Tap the glass to play test alert")
+            .frame(width: 298)
+        }
+        .frame(height: 179)
+        .foregroundStyle(canvasColor)
+        .background(graphite)
+    }
+
+    private func play() {
+        hit += 1
+        flashing = true
+        action()
+        let currentHit = hit
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(190))
+            if currentHit == hit { flashing = false }
+        }
+    }
+}
+
+private struct ContactRipple: View {
+    let hit: Int
+    let reduceMotion: Bool
+    @ViewState private var expanded = false
+
+    var body: some View {
+        if hit > 0 && !reduceMotion {
+            ZStack {
+                Circle().strokeBorder(canvasColor, lineWidth: 1.4)
+                Circle().strokeBorder(canvasColor.opacity(0.55), lineWidth: 1).padding(12)
+            }
+            .frame(width: 122, height: 122)
+            .scaleEffect(expanded ? 1.25 : 0.1)
+            .opacity(expanded ? 0 : 1)
+            .task(id: hit) {
+                var reset = Transaction()
+                reset.disablesAnimations = true
+                withTransaction(reset) { expanded = false }
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                withAnimation(.timingCurve(0.25, 1, 0.5, 1, duration: 0.6)) { expanded = true }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 }
@@ -230,26 +362,66 @@ private struct ProfileEditor: View {
 
 private struct Tracks: View {
     let offsets: [Int]
-    var decorative = false
+    var onDark = false
 
     var body: some View {
         Canvas { context, size in
             let y = size.height / 2
+            let inset = 4.0
+            let width = max(0, size.width - 2 * inset)
+            let duration = Double(max(1_100, (offsets.last ?? 0) + 125))
+            let tickColor = onDark ? canvasColor : ink
             var base = Path()
-            base.move(to: CGPoint(x: 4, y: y))
-            base.addLine(to: CGPoint(x: size.width - 4, y: y))
-            context.stroke(base, with: .color(accent.opacity(0.20)), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
-            let values = decorative ? [0, 290, 460, 1_060, 1_540, 1_700, 2_250, 2_640] : offsets
-            let scale = Double(max(decorative ? 2_850 : 1_100, (values.last ?? 0) + 130))
-            for (index, offset) in values.enumerated() {
-                let x = 7 + (size.width - 14) * Double(offset) / scale
-                let heights = [0.33, 0.78, 0.49, 0.90, 0.37, 0.67, 0.44]
-                let height = size.height * heights[index % heights.count]
-                let bar = CGRect(x: x - 1.5, y: y - height / 2, width: 3, height: height)
-                context.fill(Path(roundedRect: bar, cornerRadius: 2), with: .color(accent.opacity(index % 3 == 0 ? 0.65 : 0.96)))
+            base.move(to: CGPoint(x: inset, y: y))
+            base.addLine(to: CGPoint(x: size.width - inset, y: y))
+            for step in 0...10 {
+                let x = inset + width * Double(step) / 10
+                base.move(to: CGPoint(x: x, y: 3))
+                base.addLine(to: CGPoint(x: x, y: size.height - 3))
+            }
+            context.stroke(base, with: .color(tickColor.opacity(0.21)), lineWidth: 1)
+            for offset in offsets {
+                let height = min(25, size.height * 0.62)
+                let x = inset + width * Double(offset) / duration
+                let mark = CGRect(x: x - 1, y: y - height / 2, width: 3, height: height)
+                context.fill(Path(mark), with: .color(onDark ? signal : accent))
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+private struct RecordingSurface: View {
+    let offsets: [Int]
+    let recording: Bool
+    let tap: () -> Void
+
+    var body: some View {
+        Group {
+            if recording {
+                Button(action: tap) { panel }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Tap recording surface")
+            } else { panel }
+        }
+        .background(graphite)
+        .foregroundStyle(canvasColor)
+    }
+
+    private var panel: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                KnockMark(diameter: 87).foregroundStyle(canvasColor.opacity(0.29))
+                Text(recording ? "TAP HERE" : "KNOCK TIMING")
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .padding(6).background(graphite.opacity(0.94))
+            }
+            Tracks(offsets: offsets, onDark: true).frame(height: 28)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
     }
 }
 
@@ -260,23 +432,7 @@ private struct AlertsPane: View {
 
     var body: some View {
         PageTitle(title: "Alerts", detail: "Give notifications a sound and a feel of their own.")
-        Surface {
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 11) {
-                    Text("Sound through glass.")
-                        .font(.system(size: 31, weight: .semibold)).tracking(-1.4)
-                    Text("Listen to your trackpad with the Mac muted.")
-                        .font(.system(size: 12)).foregroundStyle(muted)
-                    Button { model.testNotification() } label: {
-                        Label("Play test alert", systemImage: "play.fill")
-                    }.buttonStyle(ActionStyle(primary: true))
-                }
-                Spacer(minLength: 4)
-                Tracks(offsets: [], decorative: true)
-                    .frame(width: 190, height: 65)
-                    .padding(.trailing, 9)
-            }
-        }
+        GlassPreview(action: model.testNotification)
 
         Surface {
             VStack(alignment: .leading, spacing: 12) {
@@ -568,7 +724,7 @@ private struct PeoplePane: View {
                 VStack(alignment: .leading, spacing: 15) {
                     HStack {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(model.recording ? "Recording…" : "Make a knock").font(.system(size: 22, weight: .semibold))
+                            Text(model.recording ? "Recording…" : "Make a knock").font(display(33))
                             Text(model.recording ? "Tap the trackpad or press Space. Stop when you’re done." :
                                  "Record up to 8 seconds of taps. You can play them back before sending.")
                                 .font(.system(size: 12)).foregroundStyle(muted)
@@ -582,13 +738,10 @@ private struct PeoplePane: View {
                                 .buttonStyle(ActionStyle(primary: true))
                         }
                     }
-                    Tracks(offsets: model.tapOffsets)
-                        .frame(height: 72)
-                        .padding(.horizontal, 12)
-                        .background(canvasColor, in: RoundedRectangle(cornerRadius: 8))
+                    RecordingSurface(offsets: model.tapOffsets, recording: model.recording) { model.addTap() }
                     HStack {
-                        Text("\(model.tapOffsets.count) \(model.tapOffsets.count == 1 ? "tap" : "taps")")
-                            .font(.system(size: 11, design: .monospaced)).foregroundStyle(muted)
+                        Text("\(model.tapOffsets.count) \(model.tapOffsets.count == 1 ? "tap" : "taps") · \(model.tapOffsets.last ?? 0) ms")
+                            .font(.system(size: 12, design: .monospaced)).foregroundStyle(muted)
                         Spacer()
                         if model.recording {
                             Button("Add tap") { model.addTap() }
@@ -686,7 +839,7 @@ private struct PairingSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Add a person").font(.system(size: 24, weight: .semibold))
+            Text("Add a person").font(display(36))
             if let invite {
                 Text("Send this invite privately to \(name). They can paste it into Join invite.")
                     .font(.system(size: 13)).foregroundStyle(muted)
@@ -717,7 +870,7 @@ private struct PairingSheet: View {
                     TextField("Paste their Knockback invite", text: $code).textFieldStyle(.roundedBorder)
                 }
                 if !error.isEmpty {
-                    Text(error).font(.system(size: 12)).foregroundStyle(Color(red: 1, green: 0.68, blue: 0.50))
+                    Text(error).font(.system(size: 12)).foregroundStyle(accent)
                 }
                 HStack {
                     Button("Cancel") { dismiss() }.buttonStyle(ActionStyle())
@@ -732,7 +885,7 @@ private struct PairingSheet: View {
         .padding(25)
         .frame(width: 475)
         .background(panel)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
     }
 
     private func submit() {

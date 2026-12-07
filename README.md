@@ -51,6 +51,16 @@ Use the HTTPS address in Knockback. The health check returns `knockback-relay/1`
 
 For a loopback test on one Mac, run `node Relay/server.mjs` and use `http://127.0.0.1:47819`. Loopback addresses are for local development. They refer to each Mac separately, so a friend needs a relay address reachable from their machine.
 
+## Launch site
+
+The launch site is in [Site/dist](Site/dist). It includes a browser rhythm recorder with optional sound, replay, and links that carry tap timing. Run it locally from this directory:
+
+```sh
+python3 -m http.server 4187 --bind 127.0.0.1 --directory Site/dist
+```
+
+Open [the local preview](http://127.0.0.1:4187). The app and site use Barlow Condensed under its [SIL Open Font License](Resources/OFL-BarlowCondensed.txt).
+
 ## Verification
 
 ```sh
