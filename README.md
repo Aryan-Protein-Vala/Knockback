@@ -1,73 +1,111 @@
-# Knockback
+<p align="center">
+  <img src="docs/media/cover.webp" alt="Knockback wordmark and vermilion K beside the illuminated edge of a graphite trackpad" width="1200">
+</p>
 
-Your Mac knocks. You knock back.
+<h1 align="center">Your trackpad knocks back.</h1>
 
-Knockback is a native macOS menu-bar app for Force Touch trackpads. It turns Notification Center deliveries and alarms into sound and vibration. In People, you can record a rhythm, send it to another Mac, and tap out a reply.
+<p align="center">
+  Give a notification its own feel. Set an alarm you can snooze with two taps.<br>
+  Tap a rhythm on your Mac and send it to a friend’s.
+</p>
 
-## Open the app
+<p align="center">
+  <strong>macOS 14+ · Force Touch · Native menu-bar app</strong>
+</p>
 
-From this folder, build and open Knockback with Apple's Command Line Tools:
+<p align="center">
+  <a href="#build-and-run"><strong>Build the app</strong></a> &nbsp;·&nbsp;
+  <a href="#knock-a-friend">Knock a friend</a> &nbsp;·&nbsp;
+  <a href="#browser-demo">Try the browser demo</a>
+</p>
+
+## Three ways to knock
+
+| | What you can do |
+| --- | --- |
+| **Alerts** | Give Notification Center deliveries a sound, a vibration, and a strength of their own. Set a different effect for individual apps or mute them. |
+| **Alarms** | Spin the wheels to set a countdown, a one-time alarm, or a daily alarm. Double-tap the trackpad to snooze. |
+| **People** | Tap out a rhythm, send it to a friend, and hear their reply through your trackpad. Their Mac replays your timing with their chosen effects. |
+
+<p align="center">
+  <img src="docs/media/alarms.webp" alt="Knockback’s macOS Alarms pane with a 25-minute countdown selected on the hour, minute, and second wheels" width="1010">
+</p>
+
+## Build and run
+
+You’ll need **macOS 14 or later**, a **Force Touch trackpad** for physical playback, and Apple’s **Command Line Tools**. To install the tools, run `xcode-select --install`.
 
 ```sh
+git clone https://github.com/Aryan-Protein-Vala/Knockback.git
+cd Knockback
 ./build.sh --open
 ```
 
-The app targets macOS 14 and later. The build script writes `build/Knockback.app`. Run `./build.sh --universal` to include Apple Silicon and Intel code in one build. Local builds are ad hoc signed by default. To distribute the app publicly, use Developer ID signing and notarization.
+The app opens from `build/Knockback.app`. In **Alerts**, click **Play test alert** to hear the trackpad motor. You can hear its knock even with your Mac’s speakers muted. Use the menu-bar waveform to reopen Knockback, pause trackpad alerts, or jump straight to Alarms or People.
 
-## Alerts
+`./build.sh --universal` bundles Apple Silicon and Intel builds. The script uses ad hoc signing by default. Public distribution uses Developer ID signing and notarization.
 
-1. Start with **Play test alert**. The sound comes from the trackpad, which you can hear even with the Mac muted.
-2. Turn on **Listen** under Notification Center. If the system store is unreadable, try **Choose notification folder** and select the `db2` folder. If macOS still denies access, use **Full Disk Access** to add `Knockback.app`, then reopen it and turn on Listen.
-3. Set a separate sound, vibration, and strength for **Notifications**, **Alarms**, and **People**. An app appears in **App rules** after its first observed delivery. From there, mute it or override the default effects. Set both effects to **None** for a silent profile.
-4. Use the menu-bar waveform to open Knockback or pause alerts. **Open at login** keeps it running after signing in.
+### Set up notification alerts
 
-Knockback reads the app identifier and delivery metadata from the local Notification Center SQLite database. Notification titles, bodies, and attachments are never queried or sent to the relay. Delivery is best-effort for alerts macOS records while Knockback is running and awake. In-app pop-ups, badge-only changes and notifications that never reach that database are outside its coverage. macOS’s built-in Notification Center API is scoped to the calling app. The system database and Force Touch framework are private macOS interfaces. [Apple UserNotifications](https://developer.apple.com/documentation/usernotifications/unusernotificationcenter) · [Notification database schema and coverage](https://notiferry.com/macos-notification-center-sqlite-database)
+1. In **Alerts → Notification Center**, turn on **Listen**. If the store is unreadable, click **Choose notification folder** and select `db2`. If macOS still denies access, add `Knockback.app` under **Full Disk Access**, reopen it, and turn on **Listen**.
+2. In **Effects**, choose a **Sound effect**, **Vibration**, and **Strength** for **Notifications**, **Alarms**, and **People**. Click **Preview** to try the selection. Choose **None** for both effects to silence a profile.
+3. After an app’s first observed delivery, use **App rules** to customize or mute it. Enable **Open at login** to start Knockback when you sign in.
 
-## Alarms
+Knockback reads delivery times and app identifiers from the local Notification Center database. Its coverage is best-effort while Knockback is running and the Mac is awake. In-app banners and badge changes only qualify if there’s a corresponding Notification Center delivery. Notification titles, bodies, and attachments stay outside this integration. Playback and notification monitoring depend on private macOS interfaces that can change between releases. [Apple UserNotifications](https://developer.apple.com/documentation/usernotifications/unusernotificationcenter) · [Notification Center database](https://notiferry.com/macos-notification-center-sqlite-database)
 
-Set a countdown, one-time alarm, or daily schedule. Try **Try a 10-second timer** first. When an alarm rings, double-tap the trackpad within 15 seconds, or use Snooze in the window or menu bar. Enable macOS banners if you also want a normal system reminder. A separate switch adds macOS’s standard alarm sound to that banner. Trackpad playback requires Knockback and an awake Mac.
+### Try an alarm
+
+Open **Alarms → Test 10s timer**. When it rings, double-tap the trackpad within 15 seconds, or choose **Snooze** in the app or menu bar. Open **Alarm settings** to set the snooze duration, enable native macOS banners, or add the standard macOS alarm sound to those banners. Trackpad playback requires an awake Mac with Knockback running.
 
 ## Knock a friend
 
-Both Macs need Knockback and access to one HTTPS relay. The relay can run on a server, independent of both Macs.
+Try two quick taps, a pause, then one last tap. Your friend’s Mac plays the same beat. They can tap out something different and send it right back.
 
-1. Open **People → Add person → Create invite**. Enter your friend’s name and the relay URL.
-2. Send the invite code privately to that friend. They open **People → Add person → Join invite**, enter your name, and paste the code.
-3. Press **Record**, then lightly tap the trackpad with one finger. **Add tap** or Space works too. The app keeps up to 24 taps and eight seconds of timing. Stop, optionally play the draft, then press **Knock**.
-4. The recipient’s trackpad replays the original timing with their chosen People effects. They can replay the knock or press **Reply** to record a response. The relay can hold encrypted knocks for up to seven days when their Mac is offline.
+1. Both Macs need Knockback and access to the same [HTTPS relay](#host-a-relay).
+2. In **People → Add person → Create invite**, enter your friend’s name and the relay URL. Share the resulting code privately. On their Mac, they choose **Join invite**, enter your name, and paste the code.
+3. Choose **Record** and lightly tap the glass with one finger. You can also use **Add tap** or Space. Record up to **24 taps in 8 seconds**, stop, then choose **Knock**.
+4. Your friend can replay it or choose **Reply** to send a rhythm back. The relay can queue encrypted knocks for up to **seven days** when a Mac is offline.
 
-Each invite is for one person. The code is the shared secret for that pairing. Share it through a private channel. Removing a person forgets the pairing and its history on this Mac. Create a new invite if an old code was shared widely. The relay stores encrypted knocks in directional mailboxes. The relay operator can observe connection metadata and message sizes and availability.
+The invite code is the shared secret for that pair. Knockback encrypts the rhythm before it reaches the relay. The relay operator can see connection metadata and encrypted message sizes. Create a new invite if the original code was shared widely.
 
-### Relay setup
+### Host a relay
 
-For a public relay, copy the `Relay` folder onto a host with Docker Compose. Point a DNS name at the host and allow HTTPS and HTTP on ports 443 and 80. From within that folder:
+Copy [`Relay/`](Relay/) to a host with Docker Compose, point a DNS name to the host, and allow traffic on ports 80 and 443. From the `Relay` folder, run:
 
 ```sh
 KNOCKBACK_HOSTNAME=knocks.example.com docker compose up -d --build
 curl https://knocks.example.com/healthz
 ```
 
-Use the HTTPS address in Knockback. The health check returns `knockback-relay/1`. The Compose configuration puts Caddy in front of the Node relay and persists queued knocks and certificates in Docker volumes. If you already have an HTTPS reverse proxy, run `node server.mjs` and proxy to `127.0.0.1:47819`. The relay's disk location can be set with `KNOCKBACK_RELAY_DATA`. Leave the Node HTTP listener behind the proxy. [Caddy reverse proxy guide](https://caddyserver.com/docs/quick-starts/reverse-proxy)
+The health check returns `knockback-relay/1`. Enter the HTTPS address in Knockback. The Compose setup uses Caddy for HTTPS and Docker volumes for queued knocks and certificates.
 
-For a loopback test on one Mac, run `node Relay/server.mjs` and use `http://127.0.0.1:47819`. Loopback addresses are for local development. They refer to each Mac separately, so a friend needs a relay address reachable from their machine.
+If you already run an HTTPS reverse proxy, run `node server.mjs` and proxy to `127.0.0.1:47819`. Set `KNOCKBACK_RELAY_DATA` to change the storage path. For a test on one Mac, run `node Relay/server.mjs` from the project root and use `http://127.0.0.1:47819`. Two Macs need a relay address that both can reach. [Caddy reverse proxy guide](https://caddyserver.com/docs/quick-starts/reverse-proxy)
 
-## Launch site
+## Browser demo
 
-The launch site is in [Site/dist](Site/dist). It includes a browser rhythm recorder with optional sound, replay, and links that carry tap timing. Run it locally from this directory:
+Tap the pad, replay the beat, or copy a link carrying the rhythm’s timing. The first tap or replay starts the audio. The demo runs in your browser with no app or relay setup.
+
+<p align="center">
+  <img src="docs/media/rhythm-demo.webp" alt="The browser rhythm pad and a four-tap timeline, with controls to replay, load the example, clear, or copy the rhythm link" width="1160">
+</p>
+
+From the project root, serve [`Site/dist/`](Site/dist/) with Python 3:
 
 ```sh
 python3 -m http.server 4187 --bind 127.0.0.1 --directory Site/dist
 ```
 
-Open [the local preview](http://127.0.0.1:4187). The app and site use Barlow Condensed under its [SIL Open Font License](Resources/OFL-BarlowCondensed.txt).
+Open [the rhythm pad](http://127.0.0.1:4187/#play).
 
-## Verification
+## Development and credits
+
+[`Sources/`](Sources/) contains the SwiftUI app, Force Touch bridge, and notification reader. [`Relay/`](Relay/) is the Node.js relay. [`Site/dist/`](Site/dist/) is the buildless launch site.
 
 ```sh
 ./build.sh --test
 ./build/knockback-smoke --hardware
 ```
 
-The first command uses a synthetic Notification Center database and an isolated local relay. It checks both directions of encrypted delivery, tap spacing, duplicate retries, authenticated payloads, alarm recurrence, and queue durability. The second plays a short reference rhythm on the current trackpad.
+With Node.js available, the first command verifies synthetic notification polling, alarm scheduling, encrypted delivery in both directions, and relay persistence. The second plays a reference rhythm on the current trackpad.
 
-The Force Touch bridge adapts parts of Cody Collier’s MIT-licensed `nospeaker`, including its device and touch interface. The upstream notice is in [LICENSE-NOSPEAKER](LICENSE-NOSPEAKER) and ships in the app bundle.
+The Force Touch bridge adapts parts of Cody Collier’s `nospeaker`. Its [MIT notice](LICENSE-NOSPEAKER) ships in the app bundle. Barlow Condensed uses the [SIL Open Font License](Resources/OFL-BarlowCondensed.txt). The site includes [Lenis](Site/dist/assets/LICENSE-Lenis.txt) and [GSAP](Site/dist/assets/LICENSE-GSAP.md).
