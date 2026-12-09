@@ -349,8 +349,12 @@ h1 span { display: block; }
   .echo-frame::after { background: linear-gradient(90deg, #0f0d0bd9, #0f0d0b4d 82%); }
   .echo-copy p { max-width: 27ch; }
   .echo-waves { width: 47vw; height: 28vw; }
-  }
-@media (max-width: 365px) {
+}
+@media (max-width: 420px) {
+  .footer-links { gap: .5rem; }
+  .footer-links .return-control { gap: .5rem; padding-inline: .55rem .35rem; }
+}
+@media (max-width: 385px) {
   .footer-links { flex-wrap: wrap; padding-block: .45rem; }
   .footer-links .wordmark { width: 100%; }
   .footer-links .return-control { margin-left: auto; }

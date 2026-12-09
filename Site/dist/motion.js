@@ -109,6 +109,8 @@
         const padding = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
         const y = top ? 0 : section.getBoundingClientRect().top + scrollY - padding;
 
+        // A focus or native scroll can move the page before Lenis receives its scroll event.
+        lenis.resize();
         lenis.scrollTo(y, {
           duration: top ? .95 : .72,
           easing: ease,
